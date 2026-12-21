@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspection history — AI Quality Inspection</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#17202a}
+ .card{border:1px solid #d5dbdb;border-radius:12px;padding:1.25rem;margin:1rem 0}
+ .pass{color:#1e8449;font-weight:700}.fail{color:#c0392b;font-weight:700}
+ table{border-collapse:collapse;width:100%}td,th{padding:.35rem .6rem;text-align:left;border-bottom:1px solid #eee}
+ button,select,input{padding:.4rem .6rem}
+</style>
+</head>
+<body>
+<h1>Inspection history</h1>
+<p><a href="/">← Back to inspection</a></p>
+
+<div class="card">
+<h2>Quality trends</h2>
+<p>Total: <strong>{{ summary.total_inspections }}</strong> ·
+Passed: <strong>{{ summary.passed }}</strong> ·
+Failed: <strong>{{ summary.failed }}</strong>
+{% if summary.pass_rate_percent is not none %}· Pass rate: <strong>{{ summary.pass_rate_percent }}%</strong>
+· Mean score: <strong>{{ summary.mean_quality_score }}</strong>{% endif %}</p>
+{% if summary.defect_frequency %}
+<table><tr><th>Defect</th><th>Times detected</th></tr>
+{% for name, count in summary.defect_frequency.items() %}<tr><td>{{ name }}</td><td>{{ count }}</td></tr>{% endfor %}
+</table>
+{% endif %}
+<canvas id="chart" width="820" height="220" style="max-width:100%"></canvas>
+</div>
+
+<div class="card">
+<form method="get">
+ <label>Verdict
+  <select name="verdict">
+   <option value="">All</option>
+   <option value="PASS" {% if verdict=='PASS' %}selected{% endif %}>PASS</option>
+   <option value="FAIL" {% if verdict=='FAIL' %}selected{% endif %}>FAIL</option>
+  </select></label>
+ <label>Defect <input name="defect_class" value="{{ defect_class or '' }}" placeholder="e.g. stringing"></label>
+ <button type="submit">Filter</button>
+ <a href="/history/export.csv">Download CSV</a> ·
+ <a href="/history/export.pdf">Download PDF report</a>
+</form>
+</div>
+
+<div class="card">
+{% if rows %}
+<table><tr><th>#</th><th>When (UTC)</th><th>Image</th><th>Score</th><th>Verdict</th><th>Defects</th></tr>
+{% for r in rows %}
+<tr><td>{{ r.id }}</td><td>{{ r.created_at }}</td><td>{{ r.image }}</td>
+<td>{{ r.quality_score }}</td>
+<td class="{{ 'pass' if r.verdict=='PASS' else 'fail' }}">{{ r.verdict }}</td>
+<td>{% for d in r.detections %}{{ d.class }} ({{ d.confidence }}){% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<p>No inspections recorded yet. Run an inspection first — results are saved here automatically.</p>
+{% endif %}
+</div>
+
+<script>
+const series = {{ summary.score_series | tojson }};
+const c = document.getElementById('chart'), ctx = c.getContext('2d');
+ctx.strokeStyle = '#c0392b'; ctx.setLineDash([5,5]);
+const y70 = 200 - 70 * 1.8;
+ctx.beginPath(); ctx.moveTo(30, y70); ctx.lineTo(810, y70); ctx.stroke();
+ctx.setLineDash([]); ctx.fillStyle = '#555'; ctx.fillText('PASS threshold 70', 34, y70 - 4);
+if (series.length) {
+  ctx.strokeStyle = '#1a5276'; ctx.fillStyle = '#1a5276'; ctx.beginPath();
+  series.forEach((p, i) => {
+    const x = 30 + (series.length === 1 ? 390 : i * 780 / (series.length - 1));
+    const y = 200 - p.quality_score * 1.8;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  series.forEach((p, i) => {
+    const x = 30 + (series.length === 1 ? 390 : i * 780 / (series.length - 1));
+    const y = 200 - p.quality_score * 1.8;
+    ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
+  });
+} else { ctx.fillStyle = '#555'; ctx.fillText('Score trend appears after the first inspection.', 34, 110); }
+</script>
+</body>
+</html>

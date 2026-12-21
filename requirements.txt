@@ -1,0 +1,10 @@
+# Core
+ultralytics>=8.3
+opencv-python>=4.8
+PyYAML>=6.0
+
+# Web app (Segment 2)
+flask>=3.0
+
+# Development / tests
+pytest>=8.0

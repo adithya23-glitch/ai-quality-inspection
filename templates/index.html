@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Quality Inspection — 3D-Printed Parts</title>
+<style>
+ body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;color:#17202a}
+ .card{border:1px solid #d5dbdb;border-radius:12px;padding:1.25rem;margin:1rem 0}
+ .pass{color:#1e8449;font-weight:700}.fail{color:#c0392b;font-weight:700}
+ .warn{background:#fef9e7;border-color:#f5c542}
+ button{background:#1a5276;color:#fff;border:0;border-radius:8px;padding:.6rem 1.2rem;cursor:pointer}
+ img{max-width:100%;border-radius:8px}
+ table{border-collapse:collapse}td,th{padding:.3rem .8rem .3rem 0;text-align:left}
+ pre{background:#f4f6f7;padding:1rem;border-radius:8px;overflow:auto}
+</style>
+</head>
+<body>
+<h1>AI Quality Inspection</h1>
+<p>Upload a photo of an FDM 3D-printed part. The detector finds surface defects,
+converts them into a severity-weighted quality score (0–100), and gives a
+PASS / FAIL verdict (pass mark: {{ threshold }}).</p>
+
+{% if not weights_ready %}
+<div class="card warn"><strong>No trained model yet.</strong>
+Real inspection needs weights at <code>{{ weights_path }}</code> (train first — see README).
+Meanwhile, <a href="/demo">see the scoring demo</a> with labelled sample detections.</div>
+{% endif %}
+
+<p><a href="/history">View inspection history &amp; reports →</a></p>
+
+<div class="card">
+<form id="form">
+ <input type="file" name="image" accept="image/*" required>
+ <button type="submit">Inspect part</button>
+</form>
+<div id="result"></div>
+</div>
+
+<div class="card">
+<h2>Defect classes &amp; severity</h2>
+<table><tr><th>Class</th><th>Points deducted at full confidence</th></tr>
+{% for c in classes %}<tr><td>{{ c }}</td><td>{{ severity[c] }}</td></tr>{% endfor %}
+</table>
+</div>
+
+<script>
+document.getElementById('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const box = document.getElementById('result');
+  box.textContent = 'Inspecting…';
+  const res = await fetch('/inspect', {method:'POST', body:new FormData(e.target)});
+  const data = await res.json();
+  if (!res.ok) { box.innerHTML = '<p class="fail">' + data.error + '</p><p>' + (data.hint||'') + '</p>'; return; }
+  const cls = data.verdict === 'PASS' ? 'pass' : 'fail';
+  box.innerHTML = '<p>Quality score: <strong>' + data.quality_score + ' / 100</strong> — ' +
+    '<span class="' + cls + '">' + data.verdict + '</span></p>' +
+    '<img src="' + data.annotated_url + '" alt="Annotated inspection result">' +
+    '<pre>' + JSON.stringify(data.detections, null, 2) + '</pre>';
+});
+</script>
+</body>
+</html>

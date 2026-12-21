@@ -1,0 +1,1 @@
+[{"detections":[{"box":[10,10,60,40],"class":"stringing"}],"image":"part01.jpg"},{"detections":[{"box":[20,20,180,160],"class":"spaghetti"},{"box":[200,30,230,60],"class":"blobs"}],"image":"part02.jpg"},{"detections":[{"box":[50,80,140,100],"class":"cracks"}],"image":"part03.jpg"},{"detections":[],"image":"part04.jpg"}]

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Training artifacts and model weights
+runs/
+*.pt
+*.onnx
+
+# Datasets (download separately, see README)
+dataset/
+data/
+
+# Outputs
+outputs/
+annotated.jpg
+
+# Environment / secrets
+.env
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+uploads/
